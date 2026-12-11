@@ -19,6 +19,7 @@ const optimizedImageHosts = Array.from(
       "lh3.googleusercontent.com",
       "images.unsplash.com",
       httpsHostOf(process.env.NEXT_PUBLIC_API_URL),
+      httpsHostOf(process.env.NEXT_PUBLIC_CDN_URL),
       ...(process.env.NEXT_PUBLIC_IMAGE_HOSTS || "").split(",").map((h) => h.trim()),
     ].filter((h): h is string => !!h)
   )

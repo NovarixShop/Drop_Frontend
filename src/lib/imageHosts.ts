@@ -21,6 +21,7 @@ export const optimizedImageHosts: string[] = Array.from(
     [
       ...STATIC_HOSTS,
       hostOf(process.env.NEXT_PUBLIC_API_URL),
+      hostOf(process.env.NEXT_PUBLIC_CDN_URL),
       ...(process.env.NEXT_PUBLIC_IMAGE_HOSTS || "").split(",").map((h) => h.trim()),
     ].filter((h): h is string => !!h)
   )
