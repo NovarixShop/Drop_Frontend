@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Heart, Minus, Plus, Star, ArrowLeft, ShoppingBag } from "lucide-react";
+import { Heart, Minus, Plus, Star, ArrowLeft, ShoppingBag, Truck, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import axios from "axios";
 import { api, getErrorMessage } from "@/lib/api";
 import { useCartStore } from "@/store/cartStore";
 import { useWishlistStore } from "@/store/wishlistStore";
 import { useAuthStore } from "@/store/authStore";
+import ProductGallery from "@/components/products/ProductGallery";
+import SimilarProducts from "@/components/products/SimilarProducts";
 
 interface ProductDetail {
   _id: string;
@@ -24,6 +26,12 @@ interface ProductDetail {
   averageRating?: number;
   totalReviews?: number;
   category?: { name: string; slug: string } | string;
+  tax?: number;
+  shippingCost?: number;
+  isCodAvailable?: boolean;
+  lowStockThreshold?: number;
+  sizes?: string[];
+  colors?: string[];
 }
 
 interface Review {
@@ -54,9 +62,11 @@ export default function ProductDetailPage() {
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [activeImage, setActiveImage] = useState(0);
+  const [loadError, setLoadError] = useState<"notFound" | "unreachable" | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState<string>('');
+  const [selectedColor, setSelectedColor] = useState<string>('');
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [rating, setRating] = useState(5);
@@ -65,18 +75,38 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     const fetchProduct = async () => {
+      // Reset per-product state: this page can switch products in place (e.g. via "Similar products")
       setLoading(true);
+      setLoadError(null);
+      setQuantity(1);
+      setReviews([]);
       try {
-        const res = await api.get(`/products/slug/${slug}`);
-        setProduct(res.data.data.product);
-      } catch {
-        setNotFound(true);
+        const res = await api.get(`/products/slug/${encodeURIComponent(slug)}`);
+        const p: ProductDetail = res.data.data.product;
+        setProduct(p);
+        if (p.sizes && p.sizes.length > 0) {
+          setSelectedSize(p.sizes[0]);
+        } else {
+          setSelectedSize('');
+        }
+        if (p.colors && p.colors.length > 0) {
+          setSelectedColor(p.colors[0]);
+        } else {
+          setSelectedColor('');
+        }
+      } catch (err) {
+        // Only a 404 means this product genuinely isn't in the catalogue. Anything else
+        // (API not running, wrong NEXT_PUBLIC_API_URL, CORS, 5xx) is an infrastructure
+        // fault, and reporting it as "Product not found" hides the real cause.
+        setLoadError(
+          axios.isAxiosError(err) && err.response?.status === 404 ? "notFound" : "unreachable"
+        );
       } finally {
         setLoading(false);
       }
     };
     fetchProduct();
-  }, [slug]);
+  }, [slug, reloadKey]);
 
   useEffect(() => {
     if (!product) return;
@@ -99,14 +129,38 @@ export default function ProductDetailPage() {
     );
   }
 
-  if (notFound || !product) {
+  if (!product) {
+    const unreachable = loadError === "unreachable";
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
-        <h1 className="text-3xl font-bold mb-4">Product not found</h1>
-        <p className="text-on-surface-variant mb-8">It may have been removed or is no longer available.</p>
-        <Link href="/products" className="bg-primary text-on-primary px-6 py-3 rounded-xl font-label-md">
-          Back to Products
-        </Link>
+      <div className="min-h-[60svh] flex flex-col items-center justify-center text-center px-4">
+        <h1 className="font-headline-xl text-on-surface mb-4">
+          {unreachable ? "We can\u2019t load this product right now" : "Product not found"}
+        </h1>
+        <p className="text-on-surface-variant font-body-md mb-8 max-w-md text-balance">
+          {unreachable
+            ? "The store couldn\u2019t reach our catalogue service. Check your connection and try again."
+            : "It may have been removed or is no longer available."}
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3">
+          {unreachable && (
+            <button
+              onClick={() => setReloadKey((n) => n + 1)}
+              className="bg-primary text-on-primary px-6 py-3 rounded-xl font-label-md transition-opacity hover:opacity-90 active:scale-95"
+            >
+              Try again
+            </button>
+          )}
+          <Link
+            href="/products"
+            className={`px-6 py-3 rounded-xl font-label-md transition-colors ${
+              unreachable
+                ? "border border-outline-variant text-on-surface hover:border-primary hover:text-primary"
+                : "bg-primary text-on-primary"
+            }`}
+          >
+            Back to Products
+          </Link>
+        </div>
       </div>
     );
   }
@@ -115,6 +169,7 @@ export default function ProductDetailPage() {
   const maxAddable = Math.max(product.stock - inCart, 0);
   const wishlisted = isInWishlist(product._id);
   const categoryName = typeof product.category === "object" ? product.category.name : null;
+  const categorySlug = typeof product.category === "object" ? product.category.slug : null;
 
   const handleAddToCart = () => {
     if (maxAddable < 1) return;
@@ -124,6 +179,8 @@ export default function ProductDetailPage() {
       price: product.price,
       quantity: Math.min(quantity, maxAddable),
       image: product.images?.[0] || "",
+      size: selectedSize || undefined,
+      color: selectedColor || undefined,
     });
     setQuantity(1);
     toast.success(`${product.name} added to cart`, {
@@ -174,37 +231,8 @@ export default function ProductDetailPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
         {/* Gallery */}
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
-          <div className="aspect-[4/5] relative overflow-hidden bg-surface-container-low rounded-2xl soft-shadow mb-4">
-            {product.images?.length > 0 ? (
-              <Image
-                src={product.images[activeImage]}
-                alt={product.name}
-                fill
-                priority
-                sizes="(min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-on-surface-variant/50">No Image</div>
-            )}
-          </div>
-          {product.images?.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto">
-              {product.images.map((img, idx) => (
-                <button
-                  key={img + idx}
-                  onClick={() => setActiveImage(idx)}
-                  aria-label={`Show image ${idx + 1}`}
-                  className={`relative w-20 h-20 shrink-0 rounded-xl overflow-hidden border-2 transition-colors ${
-                    idx === activeImage ? "border-primary" : "border-transparent opacity-70 hover:opacity-100"
-                  }`}
-                >
-                  <Image src={img} alt="" fill sizes="80px" className="object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="min-w-0">
+          <ProductGallery key={product._id} images={product.images ?? []} name={product.name} />
         </motion.div>
 
         {/* Details */}
@@ -223,7 +251,7 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          <div className="flex items-baseline gap-3 mb-6">
+          <div className="flex items-baseline gap-3 mb-4">
             <span className="text-3xl font-bold text-[#00C853]">₹{product.price.toFixed(2)}</span>
             {product.compareAtPrice && product.compareAtPrice > product.price && (
               <>
@@ -237,14 +265,106 @@ export default function ProductDetailPage() {
             )}
           </div>
 
-          <p className="text-on-surface-variant font-body-md whitespace-pre-line mb-8">{product.description}</p>
+          <div className="flex flex-wrap items-center gap-2 mb-6 text-xs text-on-surface-variant">
+            <span className="px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant/30 flex items-center gap-1.5">
+              <Truck size={13} className="text-primary" />
+              {!product.shippingCost || product.shippingCost === 0
+                ? "Free Delivery"
+                : `₹${product.shippingCost} Delivery`}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant/30 flex items-center gap-1.5">
+              <ShieldCheck size={13} className="text-primary" />
+              {!product.tax || product.tax === 0 ? "Taxes Included" : `+₹${product.tax} Tax`}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-surface-container-high border border-outline-variant/30 flex items-center gap-1.5">
+              {product.isCodAvailable !== false ? (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#00C853]" />
+                  <span>COD Available</span>
+                </>
+              ) : (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span>Prepaid Only</span>
+                </>
+              )}
+            </span>
+          </div>
 
-          <p className={`font-label-md mb-4 ${product.stock > 0 ? "text-[#00C853]" : "text-red-500"}`}>
+          <p className="text-on-surface-variant font-body-md whitespace-pre-line mb-6 leading-relaxed">{product.description}</p>
+
+          {/* Size Variant Selector */}
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="mb-5 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-label-md uppercase tracking-wider text-xs font-bold text-on-surface">Select Size</span>
+                {selectedSize && (
+                  <span className="text-xs text-primary font-semibold">Selected: {selectedSize}</span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {product.sizes.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSelectedSize(s)}
+                    className={`min-w-[44px] px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+                      selectedSize === s
+                        ? "bg-primary text-white border-primary shadow-md shadow-primary/25 scale-105"
+                        : "bg-surface text-on-surface border-outline-variant/50 hover:border-primary/60"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+              {selectedSize === "Free Size" && (
+                <p className="text-[11px] text-on-surface-variant/80 mt-2.5 flex items-center gap-1.5">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary" />
+                  Free Size — universal one-size fit for all standard body types.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Color Variant Selector */}
+          {product.colors && product.colors.length > 0 && (
+            <div className="mb-5 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-label-md uppercase tracking-wider text-xs font-bold text-on-surface">Select Color</span>
+                {selectedColor && (
+                  <span className="text-xs text-primary font-semibold">Selected: {selectedColor}</span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {product.colors.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setSelectedColor(c)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-2 transition-all ${
+                      selectedColor === c
+                        ? "bg-primary/15 text-primary border-primary font-bold shadow-sm"
+                        : "bg-surface text-on-surface border-outline-variant/50 hover:border-primary/60"
+                    }`}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full border border-white/20 inline-block shadow-sm"
+                      style={{ backgroundColor: c.toLowerCase().replace(/\s+/g, '') }}
+                    />
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className={`font-label-md mb-4 font-semibold ${product.stock > 0 ? (product.stock <= (product.lowStockThreshold || 5) ? "text-amber-400" : "text-[#00C853]") : "text-red-500"}`}>
             {product.stock === 0
               ? "Out of stock"
-              : product.stock <= 5
-              ? `Only ${product.stock} left in stock`
-              : "In stock"}
+              : product.stock <= (product.lowStockThreshold || 5)
+              ? `🔥 Only ${product.stock} left in stock - order soon!`
+              : "✓ In stock"}
           </p>
 
           <div className="flex flex-wrap items-center gap-4 mb-4">
@@ -374,6 +494,14 @@ export default function ProductDetailPage() {
           </ul>
         )}
       </section>
+
+      {/* Similar products from the same category (loads when scrolled into view) */}
+      <SimilarProducts
+        key={product._id}
+        productId={product._id}
+        categoryName={categoryName}
+        categorySlug={categorySlug}
+      />
     </div>
   );
 }

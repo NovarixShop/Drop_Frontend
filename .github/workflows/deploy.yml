@@ -1,0 +1,127 @@
+name: Deploy Frontend to Hostinger VPS
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    name: Lint & Build Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Linter
+        run: npm run lint
+
+      - name: Build Next.js Storefront
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || 'http://localhost:5010/api' }}
+          NEXT_PUBLIC_RAZORPAY_KEY_ID: ${{ secrets.NEXT_PUBLIC_RAZORPAY_KEY_ID }}
+
+  deploy:
+    name: Sync & Deploy to Hostinger VPS
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    steps:
+      - name: Verify Hostinger Secrets Configured
+        id: check_secrets
+        run: |
+          if [ -z "${{ secrets.HOSTINGER_SSH_HOST }}" ] || ( [ -z "${{ secrets.HOSTINGER_SSH_KEY }}" ] && [ -z "${{ secrets.HOSTINGER_SSH_PASSWORD }}" ] ); then
+            echo "configured=false" >> $GITHUB_OUTPUT
+            echo "::warning title=Hostinger Secrets Pending::HOSTINGER_SSH_HOST and either HOSTINGER_SSH_KEY or HOSTINGER_SSH_PASSWORD must be set in repository Settings -> Secrets and variables -> Actions. Skipping VPS deployment."
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Deploy to Hostinger VPS via SSH
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.HOSTINGER_SSH_HOST }}
+          username: ${{ secrets.HOSTINGER_SSH_USER || 'root' }}
+          key: ${{ secrets.HOSTINGER_SSH_KEY }}
+          password: ${{ secrets.HOSTINGER_SSH_PASSWORD }}
+          port: ${{ secrets.HOSTINGER_SSH_PORT || 22 }}
+          timeout: 60s
+          command_timeout: 15m
+          script_stop: true
+          script: |
+            TARGET_DIR="${{ secrets.HOSTINGER_FRONTEND_DIR || '/var/www/Drop_Frontend' }}"
+            echo "🚀 Deploying Storefront to $TARGET_DIR on Hostinger VPS..."
+            
+            if [ ! -d "$TARGET_DIR" ]; then
+              echo "Directory $TARGET_DIR does not exist. Creating and cloning..."
+              mkdir -p "$TARGET_DIR"
+              git clone https://github.com/${{ github.repository }}.git "$TARGET_DIR"
+            fi
+            
+            cd "$TARGET_DIR"
+            
+            # Ensure origin points to the triggering repository and sync latest main
+            git remote set-url origin https://github.com/${{ github.repository }}.git
+            git fetch origin main
+            git reset --hard origin/main
+            
+            echo "🔍 Checking disk space on Hostinger VPS..."
+            df -h
+
+            # If /swapfile was created and exhausted disk space, release it
+            if [ -f /swapfile ]; then
+              echo "Removing /swapfile to restore free disk space..."
+              swapoff /swapfile 2>/dev/null || true
+              rm -f /swapfile 2>/dev/null || true
+            fi
+            rm -rf /tmp/* /root/.npm/_cacache /home/ubuntu/.npm/_cacache 2>/dev/null || true
+            export npm_config_cache="/tmp/npm-cache-frontend"
+            rm -rf /tmp/npm-cache-frontend 2>/dev/null || true
+            df -h
+
+            echo "📦 Clearing stale Next build artifacts and cached native modules..."
+            rm -rf .next node_modules
+
+            export NODE_OPTIONS="--max-old-space-size=1536"
+            npm install --no-audit --no-fund --cache /tmp/npm-cache-frontend || (rm -rf /tmp/npm-cache-frontend && npm install --no-audit --no-fund --cache /tmp/npm-cache-frontend --force)
+            npm run build
+            
+            echo "🔄 Restarting application across PM2 / systemd / port 3000..."
+            if command -v pm2 >/dev/null 2>&1; then
+              pm2 restart drop-frontend --update-env || pm2 restart all || true
+              pm2 save || true
+            fi
+            
+            if id "ubuntu" >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1; then
+              sudo -u ubuntu -i pm2 restart drop-frontend --update-env 2>/dev/null || sudo -u ubuntu -i pm2 restart all 2>/dev/null || true
+            fi
+            
+            systemctl restart drop-frontend 2>/dev/null || systemctl restart frontend 2>/dev/null || true
+            
+            # Terminate whatever is listening on port 3000 so the supervisor reloads the new .next build
+            fuser -k -TERM 3000/tcp 2>/dev/null || true
+            sleep 3
+            
+            # If port 3000 is not listening, start via pm2 or nohup
+            if ! ss -lnt 2>/dev/null | grep -q ":3000 "; then
+              echo "Starting frontend on port 3000..."
+              if command -v pm2 >/dev/null 2>&1; then
+                pm2 start npm --name "drop-frontend" -- start
+                pm2 save || true
+              else
+                nohup npm start > /var/log/drop-frontend.log 2>&1 &
+              fi
+            fi
+            
+            echo "✅ Storefront deployment complete!"

@@ -5,6 +5,8 @@ export interface Category {
   _id: string;
   name: string;
   slug: string;
+  parentCategory?: string | null;
+  children?: Category[];
 }
 
 export interface Product {
@@ -18,6 +20,12 @@ export interface Product {
   images: string[];
   stock: number;
   slug: string;
+  tax?: number;
+  shippingCost?: number;
+  isCodAvailable?: boolean;
+  lowStockThreshold?: number;
+  sizes?: string[];
+  colors?: string[];
 }
 
 interface ProductState {

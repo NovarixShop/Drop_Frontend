@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { motion } from 'framer-motion';
-import { GoogleOAuthProvider, GoogleLogin, CredentialResponse } from '@react-oauth/google';
-import api from '@/lib/api'; // assuming api is in lib
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
+import api, { getErrorMessage } from '@/lib/api'; // assuming api is in lib
 import { toast } from 'sonner';
+import { X } from 'lucide-react';
 
 // Where to go after signing in: the ?redirect= path if it stays on this site, otherwise home
 const getRedirectPath = (): string => {
@@ -33,11 +34,9 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
+  const handleGoogleSuccess = async (data: { accessToken: string }) => {
     try {
-      const res = await api.post('/auth/google-login', {
-        idToken: credentialResponse.credential,
-      });
+      const res = await api.post('/auth/google-login', data);
       
       // Update auth store with response data
       useAuthStore.setState({ 
@@ -48,22 +47,37 @@ export default function LoginPage() {
       
       toast.success('Successfully logged in with Google');
       router.push(getRedirectPath());
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Google login failed:', err);
-      toast.error('Google login failed. Please try again.');
+      toast.error(getErrorMessage(err, 'Google login failed. Please try again.'));
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
+    <div className="min-h-below-nav flex items-center justify-center p-4">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-[448px] bg-white/5 border border-white/10 rounded-2xl p-8 backdrop-blur-sm"
+        className="w-full max-w-[448px] bg-white/5 border border-white/10 rounded-2xl p-8 backdrop-blur-sm relative"
       >
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push('/');
+            }
+          }}
+          aria-label="Close"
+          className="absolute top-5 right-5 p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold tracking-tight mb-2">Welcome Back</h1>
-          <p className="text-gray-400">Sign in to your Drop account</p>
+          <p className="text-gray-400">Sign in to your NOVARIX account</p>
         </div>
 
         {error && (
@@ -72,16 +86,16 @@ export default function LoginPage() {
           </div>
         )}
 
-        <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''}>
-          <div className="flex justify-center mb-6">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => {
-                toast.error('Google Sign In failed');
-              }}
-            />
-          </div>
-        </GoogleOAuthProvider>
+        <div className="mb-6">
+          <GoogleAuthButton
+            mode="signin"
+            onSuccess={handleGoogleSuccess}
+            onError={() => {
+              toast.error('Google Sign In was cancelled or failed');
+            }}
+            disabled={isLoading}
+          />
+        </div>
         
         <div className="relative flex items-center py-5">
           <div className="flex-grow border-t border-white/10"></div>

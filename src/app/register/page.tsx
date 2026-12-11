@@ -5,19 +5,46 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { motion } from 'framer-motion';
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
+import api, { getErrorMessage } from '@/lib/api';
+import { toast } from 'sonner';
+import { X } from 'lucide-react';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const router = useRouter();
   
   const { register, isLoading, error, clearError } = useAuthStore();
 
+  const handleGoogleSuccess = async (data: { accessToken: string }) => {
+    try {
+      const res = await api.post('/auth/google-login', data);
+      
+      useAuthStore.setState({ 
+        user: res.data.data.user, 
+        accessToken: res.data.data.accessToken,
+        isAuthenticated: true 
+      });
+      
+      toast.success('Successfully signed in with Google');
+      router.push('/');
+    } catch (err: unknown) {
+      console.error('Google registration failed:', err);
+      toast.error(getErrorMessage(err, 'Google registration failed. Please try again.'));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
+    if (!acceptedTerms) {
+      toast.error('Please accept the Terms and Conditions to create an account.');
+      return;
+    }
     try {
       await register(name, email, password);
       setIsSuccess(true);
@@ -32,7 +59,7 @@ export default function RegisterPage() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
+      <div className="min-h-below-nav flex items-center justify-center p-4">
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -54,15 +81,30 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
+    <div className="min-h-below-nav flex items-center justify-center p-4">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-[448px] bg-white/5 border border-white/10 rounded-2xl p-8 backdrop-blur-sm"
+        className="w-full max-w-[448px] bg-white/5 border border-white/10 rounded-2xl p-8 backdrop-blur-sm relative"
       >
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof window !== 'undefined' && window.history.length > 1) {
+              router.back();
+            } else {
+              router.push('/');
+            }
+          }}
+          aria-label="Close"
+          className="absolute top-5 right-5 p-2 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold tracking-tight mb-2">Create Account</h1>
-          <p className="text-gray-400">Join Drop for premium shopping</p>
+          <p className="text-gray-400">Join NOVARIX for premium shopping</p>
         </div>
 
         {error && (
@@ -70,6 +112,23 @@ export default function RegisterPage() {
             {error}
           </div>
         )}
+
+        <div className="mb-6">
+          <GoogleAuthButton
+            mode="signup"
+            onSuccess={handleGoogleSuccess}
+            onError={() => {
+              toast.error('Google Sign Up was cancelled or failed');
+            }}
+            disabled={isLoading}
+          />
+        </div>
+        
+        <div className="relative flex items-center py-5">
+          <div className="flex-grow border-t border-white/10"></div>
+          <span className="flex-shrink-0 mx-4 text-gray-500 text-sm">Or register with email</span>
+          <div className="flex-grow border-t border-white/10"></div>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -109,11 +168,30 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-white focus:ring-1 focus:ring-white transition-all"
               placeholder="••••••••"
             />
           </div>
+
+          <label className="flex items-start gap-3 text-sm text-gray-300 cursor-pointer select-none pt-1">
+            <input
+              type="checkbox"
+              required
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              className="mt-1 w-4 h-4 rounded border-white/20 bg-black/50 accent-white cursor-pointer shrink-0"
+            />
+            <span>
+              I accept the{' '}
+              <Link
+                href="/terms"
+                className="text-white underline hover:text-gray-200 font-medium"
+              >
+                Terms and Conditions
+              </Link>
+            </span>
+          </label>
 
           <button
             type="submit"

@@ -1,34 +1,39 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Home, Store, Package, Sparkles, Heart } from 'lucide-react';
 
 export default function MobileBottomBar() {
   const pathname = usePathname();
   
   const navItems = [
-    { label: 'Home', icon: 'home', path: '/' },
-    { label: 'Shop', icon: 'storefront', path: '/products' },
-    { label: 'Rewards', icon: 'redeem', path: '/rewards' },
-    { label: 'About Us', icon: 'info', path: '/about' },
+    { label: 'Home', icon: Home, path: '/' },
+    { label: 'Shop', icon: Store, path: '/products' },
+    { label: 'Orders', icon: Package, path: '/orders' },
+    { label: 'Rewards', icon: Sparkles, path: '/rewards' },
+    { label: 'Wishlist', icon: Heart, path: '/wishlist' },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-[20px] pb-8 pt-2 bg-primary/80 dark:bg-primary/80 backdrop-blur-xl shadow-[0_-4px_30px_rgba(125,211,252,0.05)] rounded-t-xl md:hidden">
+    <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 pb-5 pt-2 bg-surface/90 backdrop-blur-2xl shadow-[0_-4px_25px_rgba(0,0,0,0.15)] rounded-t-2xl md:hidden border-t border-outline-variant/40">
       {navItems.map((item) => {
-        const isActive = pathname === item.path || (item.path === '/products' && pathname.startsWith('/products'));
+        const Icon = item.icon;
+        const isActive =
+          pathname === item.path ||
+          (item.path !== '/' && pathname.startsWith(item.path));
         return (
           <Link 
             key={item.label}
             href={item.path}
             className={isActive 
-              ? "flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-xl px-4 py-1 hover:bg-surface-variant/20 scale-98 transition-all duration-200"
-              : "flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-variant/20 transition-all duration-200 px-4 py-1"
+              ? "flex flex-col items-center justify-center text-primary font-semibold py-1 px-2.5 transition-all duration-200"
+              : "flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface py-1 px-2.5 transition-all duration-200"
             }
           >
-            <span className="material-symbols-outlined mb-1" style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}>
-              {item.icon}
-            </span>
-            <span className="text-label-md font-label-md">{item.label}</span>
+            <div className={`p-1 rounded-xl transition-all ${isActive ? 'bg-primary/15 text-primary scale-105' : ''}`}>
+              <Icon className="w-5 h-5" />
+            </div>
+            <span className="text-[10px] mt-0.5 tracking-tight font-medium">{item.label}</span>
           </Link>
         );
       })}
