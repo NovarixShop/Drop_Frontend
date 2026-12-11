@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Required by Lenis (SmoothScroll). Must stay unlayered so `html.lenis { height:auto }`
    wins over Tailwind's height utilities, otherwise long pages get clipped. */
