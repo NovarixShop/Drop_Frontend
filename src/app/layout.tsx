@@ -21,6 +21,7 @@ import MobileBottomBar from "@/components/mobile/MobileBottomBar";
 import AccountSync from "@/components/AccountSync";
 import RouteTransition from "@/components/RouteTransition";
 import Footer from "@/components/Footer";
+import LandingPreloader from "@/components/LandingPreloader";
 
 export const metadata: Metadata = {
   title: "NOVARIX | Premium E-Commerce",
@@ -43,6 +44,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-svh flex flex-col transition-colors duration-300">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+          <LandingPreloader />
           <AccountSync />
           <Navbar />
           <SmoothScroll>

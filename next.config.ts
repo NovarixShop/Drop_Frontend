@@ -38,6 +38,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    agentUpgrade: "security",
+  },
   images: {
     remotePatterns: optimizedImageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
     // Don't follow redirects to hosts that aren't allow-listed

@@ -10,6 +10,8 @@ import { useWishlistStore } from '@/store/wishlistStore';
 import { ShoppingCart, Heart } from 'lucide-react';
 import { toast } from 'sonner';
 import ProductSkeleton from '@/components/products/ProductSkeleton';
+import HeroCube from '@/components/home/HeroCube';
+import CountingTiles from '@/components/home/CountingTiles';
 import { productHref } from '@/lib/productHref';
 
 export default function Home() {
@@ -38,14 +40,18 @@ export default function Home() {
         <div className="flex flex-col gap-4 md:grid md:h-[clamp(32rem,calc(100svh-var(--nav-h)-3rem),50rem)] md:grid-cols-12 md:grid-rows-2">
           {/* Main Large Feature: Fashion */}
           <div className="md:col-span-7 md:row-span-2 relative overflow-hidden rounded-2xl group hero-collage-item h-[480px] md:h-auto">
-            <div className="scrim-bottom-soft absolute inset-0 z-10"></div>
-            <motion.div 
-              className="absolute -inset-x-8 -bottom-8 top-0 bg-cover bg-[center_top] transition-transform duration-1000 group-hover:scale-105" 
-              initial={{ scale: 1.05 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.5, ease: "easeOut" }}
-              style={{ y: y1, backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuCX3F2C5aka18RZtJ5yd0KTYBdvMe5_MfVP3oGZUOoPNZZbiBz1rEf_GKz6xuqbhcDD7dppvssJtqkHbIsIkEXAjhgn3aZYWtNJFH2zli46um0RS_amfF07Vht4yWURf0PcAV2nezBDOctbWn4N6xdZNGhsPUILKIlFR5TGIC7FD5u5o9CEyEKS1ZsZAzt7PeCUvXzSSHSQQ2xcK1ZG9_8zIY4zpja8zjB-FshWasieAJrAQVUm-DhX')" }}
-            ></motion.div>
+            <div className="scrim-bottom-soft absolute inset-0 z-10 pointer-events-none"></div>
+            <HeroCube
+              images={[
+                '/images/novarix-lookbook.jpg',
+                '/images/novarix-collection.jpg',
+              ]}
+              direction="left-to-right"
+              intervalMs={5000}
+              initialDelayMs={0}
+              bgPosition="bg-[center_top]"
+              parallaxY={y1}
+            />
             <div className="absolute bottom-6 left-6 right-6 z-20 md:bottom-10 md:left-10 md:right-10">
               <span className="bg-primary px-2.5 py-1 rounded-full text-white font-label-md text-[10px] tracking-widest uppercase mb-2 inline-block">Fashion</span>
               <h1 className="font-display-lg text-white mb-4">Effortless<br />Elegance.</h1>
@@ -57,32 +63,41 @@ export default function Home() {
           
           {/* Secondary: Tech */}
           <div className="md:col-span-5 md:row-span-1 relative overflow-hidden rounded-2xl group hero-collage-item h-[260px] md:h-auto">
-            <div className="scrim-left absolute inset-0 z-10"></div>
-            <motion.div 
-              className="absolute -inset-6 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105" 
-              initial={{ scale: 1.05 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.5, ease: "easeOut", delay: 0.2 }}
-              style={{ y: y2, backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuAogO9w9FGXtQ5_ueTVMaY9Na3X2_URRO5zqqRVwd0KkzZG3NkzviHo_Idw5_1l1oXHtm8CP2-jok1K90zuX6CK_B42NlUtTiJcfwxfjoOgc09jWcL-_ZZMsqQ6M7aNlaoYywD__XwXyfMhmmgwTS1k65vsZlAhiViLl4IbU5oXMjcEO-vG-fTG2xpKGLTQfMY6n9CBeW-0wkh7TldqfRzf-nW8_tdkpW8yXD3_cPYBzm1rgEKdW4Pd')" }}
-            ></motion.div>
-            <div className="absolute inset-y-0 left-8 flex flex-col justify-center z-20">
+            <div className="scrim-bottom-soft absolute inset-0 z-10 pointer-events-none"></div>
+            <HeroCube
+              images={[
+                '/images/novarix-tech-essentials.jpg',
+                '/images/novarix-outdoor.jpg',
+                '/images/novarix-elevated.jpg',
+              ]}
+              direction="bottom-to-top"
+              intervalMs={5200}
+              initialDelayMs={1500}
+              bgPosition="bg-center"
+              parallaxY={y2}
+            />
+            <div className="absolute bottom-6 left-6 right-6 md:bottom-8 md:left-8 md:right-8 flex flex-col items-start gap-2.5 z-20">
               {/* <span className="text-white/80 font-label-md text-[10px] tracking-widest uppercase mb-1">Tech</span> */}
               <h2 className="font-headline-xl text-white">Elevated Everyday.</h2>
-              <Link href="/products?category=tech" className="text-white font-label-md underline underline-offset-8 mt-2 hover:text-primary-fixed transition-colors">Explore Essentials</Link>
+              <Link href="/products?category=tech" className="text-white font-label-md underline underline-offset-8 hover:text-primary-fixed transition-colors">Explore Essentials</Link>
             </div>
           </div>
 
           {/* Tertiary: Accessories */}
           <div className="md:col-span-5 md:row-span-1 relative overflow-hidden rounded-2xl group hero-collage-item h-[260px] md:h-auto">
-            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors z-10"></div>
-            <motion.div 
-              className="absolute -inset-6 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105" 
-              initial={{ scale: 1.05 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.5, ease: "easeOut", delay: 0.4 }}
-              style={{ y: y3, backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuAMIlOSJ-S3DfXE-j911pCpmUNRzybO7vqYhVUOGfITb6LY4z2ZDAXERcI1DDqicxgk8KtzlZZvUHx32H1UnWVA7W6QI8Gvvxwxiir0iWbbgf9lo5LOkgEvzpfiyZcwADXabTBFU2y83_-ovZ4WihZXOCJ-ZhKCguK7_xvQJaaDVrVCbjKB4YYgxXyBYTYX2st8aSOe-ARW-20QnoikN7qrpzam9QQvqbAxidVt1c5Gw6tmmn8LCzRb')" }}
-            ></motion.div>
-            <div className="absolute top-8 right-8 text-right z-20">
+            <div className="scrim-bottom-soft absolute inset-0 z-10 pointer-events-none"></div>
+            <HeroCube
+              images={[
+                '/images/novarix-accessories-luxe.jpg',
+                '/images/novarix-signature.jpg',
+              ]}
+              direction="right-to-left"
+              intervalMs={5400}
+              initialDelayMs={3000}
+              bgPosition="bg-center"
+              parallaxY={y3}
+            />
+            <div className="absolute bottom-6 left-6 right-6 md:bottom-8 md:left-8 md:right-8 flex flex-col items-start gap-3 z-20">
               {/* <span className="text-white font-label-md text-[10px] tracking-widest uppercase mb-1 block">Accessories</span> */}
               <h2 className="font-headline-xl text-white">The Finishing Touch</h2>
               <Link href="/products?category=accessories">
@@ -124,19 +139,19 @@ export default function Home() {
           {[
             { 
               title: "Signature Details", 
-              img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAogO9w9FGXtQ5_ueTVMaY9Na3X2_URRO5zqqRVwd0KkzZG3NkzviHo_Idw5_1l1oXHtm8CP2-jok1K90zuX6CK_B42NlUtTiJcfwxfjoOgc09jWcL-_ZZMsqQ6M7aNlaoYywD__XwXyfMhmmgwTS1k65vsZlAhiViLl4IbU5oXMjcEO-vG-fTG2xpKGLTQfMY6n9CBeW-0wkh7TldqfRzf-nW8_tdkpW8yXD3_cPYBzm1rgEKdW4Pd", 
+              img: "/images/novarix-signature.jpg", 
               link: "/products?category=tech",
               bgPos: "bg-center"
             },
             { 
               title: "Timeless Apparel",
-              img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCX3F2C5aka18RZtJ5yd0KTYBdvMe5_MfVP3oGZUOoPNZZbiBz1rEf_GKz6xuqbhcDD7dppvssJtqkHbIsIkEXAjhgn3aZYWtNJFH2zli46um0RS_amfF07Vht4yWURf0PcAV2nezBDOctbWn4N6xdZNGhsPUILKIlFR5TGIC7FD5u5o9CEyEKS1ZsZAzt7PeCUvXzSSHSQQ2xcK1ZG9_8zIY4zpja8zjB-FshWasieAJrAQVUm-DhX", 
+              img: "/images/novarix-lookbook.jpg", 
               link: "/products?category=fashion",
               bgPos: "bg-[center_top]"
             },
             { 
               title: "Modern Essentials", 
-              img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAMIlOSJ-S3DfXE-j911pCpmUNRzybO7vqYhVUOGfITb6LY4z2ZDAXERcI1DDqicxgk8KtzlZZvUHx32H1UnWVA7W6QI8Gvvxwxiir0iWbbgf9lo5LOkgEvzpfiyZcwADXabTBFU2y83_-ovZ4WihZXOCJ-ZhKCguK7_xvQJaaDVrVCbjKB4YYgxXyBYTYX2st8aSOe-ARW-20QnoikN7qrpzam9QQvqbAxidVt1c5Gw6tmmn8LCzRb", 
+              img: "/images/novarix-elevated.jpg", 
               link: "/products?category=accessories",
               bgPos: "bg-center"
             },
@@ -326,6 +341,9 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      {/* Counting Tile Landing Section */}
+      <CountingTiles />
     </div>
   );
 }
