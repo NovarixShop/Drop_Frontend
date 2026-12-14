@@ -57,23 +57,38 @@ export default function Navbar() {
     { label: 'About Us', href: '/about' },
   ];
 
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
     <motion.nav 
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="sticky top-0 z-50 w-full bg-surface/85 backdrop-blur-xl border-b border-outline-variant/30 transition-all duration-200 ease-in-out"
+      className="sticky top-0 z-50 w-full px-3 sm:px-6 pt-2.5 md:pt-3 transition-all duration-300"
     >
-      <div className="flex justify-between items-center px-4 md:px-6 py-3.5 max-w-[1440px] mx-auto">
-        <div className="flex items-center gap-8 lg:gap-10">
-          <Link href="/" className="flex items-center gap-2 group shrink-0" aria-label="NOVARIX Home">
+      <div
+        className={`relative flex justify-between items-center px-4 md:px-6 py-2.5 max-w-[1440px] mx-auto rounded-2xl border backdrop-blur-2xl transition-all duration-300 ${
+          scrolled
+            ? 'bg-surface/90 border-outline-variant/50 shadow-[0_12px_40px_-10px_rgba(0,0,0,0.35)]'
+            : 'bg-surface/70 border-outline-variant/30 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)]'
+        }`}
+      >
+        <div className="flex items-center gap-6 lg:gap-9">
+          <Link href="/" className="flex items-center gap-2 group shrink-0 pl-1" aria-label="NOVARIX Home">
             <Image
               src="/logo-dark.png"
               alt="NOVARIX"
               width={180}
               height={28}
               priority
-              className="h-6 md:h-7 w-auto object-contain hidden dark:block transition-transform duration-200 group-hover:scale-105"
+              className="h-5 md:h-6 w-auto object-contain hidden dark:block transition-transform duration-300 group-hover:scale-[1.03]"
             />
             <Image
               src="/logo-light.png"
@@ -81,33 +96,34 @@ export default function Navbar() {
               width={180}
               height={28}
               priority
-              className="h-6 md:h-7 w-auto object-contain block dark:hidden transition-transform duration-200 group-hover:scale-105"
+              className="h-5 md:h-6 w-auto object-contain block dark:hidden transition-transform duration-300 group-hover:scale-[1.03]"
             />
           </Link>
-          <div className="hidden md:flex items-center gap-5 lg:gap-7">
+          <div className="hidden md:flex items-center gap-1 rounded-full bg-surface-container-low/75 border border-outline-variant/30 p-1">
             {navLinks.map((link) => {
               const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href));
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`font-body-md transition-colors duration-200 relative py-1 ${
+                  className={`relative px-4 py-1.5 rounded-full text-sm font-medium transition-colors duration-200 flex items-center gap-1.5 ${
                     isActive
                       ? 'text-primary font-semibold'
-                      : 'text-on-surface-variant hover:text-primary'
+                      : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  {link.label}
-                  {link.label === 'My Orders' && (
-                    <span className="ml-1 inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-primary/10 text-primary">
-                      Track
-                    </span>
-                  )}
                   {isActive && (
                     <motion.div
                       layoutId="navbar-active-indicator"
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-primary/12 border border-primary/25 shadow-xs"
                     />
+                  )}
+                  <span className="relative z-10">{link.label}</span>
+                  {link.label === 'My Orders' && (
+                    <span className="relative z-10 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-primary/15 text-primary">
+                      Track
+                    </span>
                   )}
                 </Link>
               );
@@ -115,13 +131,13 @@ export default function Navbar() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 md:gap-5">
+        <div className="flex items-center gap-2.5 md:gap-3">
           {pathname === '/products' && (
             <div className="flex relative">
-              <div className={`flex items-center bg-surface-container-low rounded-full px-4 py-2 border border-outline-variant transition-all ${searchOpen ? 'w-48 md:w-64' : 'w-10 md:w-48'} overflow-hidden`}>
-                <Search className="text-on-surface-variant text-[20px] w-5 h-5 flex-shrink-0 mr-2 cursor-pointer" onClick={() => setSearchOpen(true)} />
+              <div className={`flex items-center bg-surface-container-low/80 rounded-full px-3.5 py-1.5 border border-outline-variant/40 focus-within:border-primary/60 transition-all ${searchOpen ? 'w-48 md:w-64' : 'w-10 md:w-48'} overflow-hidden`}>
+                <Search className="text-on-surface-variant w-4 h-4 flex-shrink-0 mr-2 cursor-pointer" onClick={() => setSearchOpen(true)} />
                 <input 
-                  className={`bg-transparent border-none focus:ring-0 text-label-md w-full outline-none placeholder:text-on-surface-variant/70 text-on-surface ${!searchOpen ? 'hidden md:block' : 'block'}`} 
+                  className={`bg-transparent border-none focus:ring-0 text-sm w-full outline-none placeholder:text-on-surface-variant/70 text-on-surface ${!searchOpen ? 'hidden md:block' : 'block'}`} 
                   placeholder="Search products..." 
                   type="text"
                   onFocus={() => setSearchOpen(true)}
@@ -131,35 +147,37 @@ export default function Navbar() {
             </div>
           )}
 
-          <ThemeToggle />
-          
-          <Link 
-            href="/wishlist"
-            className="relative p-2 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container transition-all"
-            title="Wishlist"
-            aria-label="Wishlist"
-          >
-            <Heart className="w-5 h-5" />
-            {wishlistItems.length > 0 && (
-              <span className="absolute top-0 right-0 bg-primary text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full animate-in zoom-in">
-                {wishlistItems.length}
-              </span>
-            )}
-          </Link>
+          <div className="flex items-center gap-1 rounded-full bg-surface-container-low/75 border border-outline-variant/30 p-1">
+            <ThemeToggle />
+            
+            <Link 
+              href="/wishlist"
+              className="relative p-2 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container transition-all"
+              title="Wishlist"
+              aria-label="Wishlist"
+            >
+              <Heart className="w-[18px] h-[18px]" />
+              {wishlistItems.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 bg-primary text-on-primary text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-sm animate-in zoom-in">
+                  {wishlistItems.length}
+                </span>
+              )}
+            </Link>
 
-          <button 
-            onClick={() => setCartOpen(true)}
-            className="relative p-2 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container transition-all"
-            title="Shopping Cart"
-            aria-label="Shopping Cart"
-          >
-            <ShoppingCart className="w-5 h-5" />
-            {cartItemCount > 0 && (
-              <span className="absolute top-0 right-0 bg-primary text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full animate-in zoom-in">
-                {cartItemCount}
-              </span>
-            )}
-          </button>
+            <button 
+              onClick={() => setCartOpen(true)}
+              className="relative p-2 rounded-full text-on-surface-variant hover:text-primary hover:bg-surface-container transition-all"
+              title="Shopping Cart"
+              aria-label="Shopping Cart"
+            >
+              <ShoppingCart className="w-[18px] h-[18px]" />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 bg-primary text-on-primary text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full shadow-sm animate-in zoom-in">
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
+          </div>
           
           {/* User Account Menu with interactive Dropdown */}
           <div className="relative" ref={userMenuRef}>
