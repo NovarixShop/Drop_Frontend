@@ -255,11 +255,7 @@ function ProductsPageContent() {
                 : "Full Collection"}
             </h1>
             <p className="text-on-surface-variant max-w-2xl font-body-md text-lg">
-              {activeSubcategory
-                ? `Explore our collection of ${activeSubcategory.name} in ${activeParentCategory?.name || 'our catalog'}.`
-                : activeParentCategory
-                ? `Explore all products in ${activeParentCategory.name}. Browse sub-categories above to narrow down your view.`
-                : 'A curated fusion of cutting-edge technology and avant-garde fashion essentials. Every piece is selected for the discerning minimalist.'}
+              A curated fusion of cutting-edge technology and avant-garde fashion essentials. Every piece is selected for the discerning minimalist.
             </p>
           </div>
           <div className="flex items-center gap-4 bg-surface-container-low px-4 py-2 rounded-full border border-outline-variant/30">
