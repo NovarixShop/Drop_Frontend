@@ -45,6 +45,7 @@ export default function Home() {
               images={[
                 '/images/novarix-lookbook.jpg',
                 '/images/novarix-collection.jpg',
+                '/images/novarix-saree-solo.jpg',
               ]}
               direction="left-to-right"
               intervalMs={5000}
@@ -69,6 +70,7 @@ export default function Home() {
                 '/images/novarix-tech-essentials.jpg',
                 '/images/novarix-outdoor.jpg',
                 '/images/novarix-elevated.jpg',
+                '/images/novarix-ethnic-ensemble.jpg',
               ]}
               direction="bottom-to-top"
               intervalMs={5200}
@@ -90,6 +92,7 @@ export default function Home() {
               images={[
                 '/images/novarix-accessories-luxe.jpg',
                 '/images/novarix-signature.jpg',
+                '/images/novarix-street-heritage.jpg',
               ]}
               direction="right-to-left"
               intervalMs={5400}
@@ -137,21 +140,39 @@ export default function Home() {
         
         <div className="flex flex-col gap-8 relative">
           {[
-            { 
-              title: "Signature Details", 
-              img: "/images/novarix-signature.jpg", 
+            {
+              title: "Signature Details",
+              images: [
+                "/images/novarix-signature.jpg",
+                "/images/novarix-rooftop-hoodies.jpg",
+              ],
+              direction: "left-to-right" as const,
+              intervalMs: 5200,
+              initialDelayMs: 600,
               link: "/products?category=tech",
               bgPos: "bg-center"
             },
-            { 
+            {
               title: "Timeless Apparel",
-              img: "/images/novarix-lookbook.jpg", 
+              images: [
+                "/images/novarix-lookbook.jpg",
+                "/images/novarix-ethnic-five.jpg",
+              ],
+              direction: "bottom-to-top" as const,
+              intervalMs: 5500,
+              initialDelayMs: 1800,
               link: "/products?category=fashion",
               bgPos: "bg-[center_top]"
             },
-            { 
-              title: "Modern Essentials", 
-              img: "/images/novarix-elevated.jpg", 
+            {
+              title: "Modern Essentials",
+              images: [
+                "/images/novarix-elevated.jpg",
+                "/images/novarix-street-steps.jpg",
+              ],
+              direction: "right-to-left" as const,
+              intervalMs: 5800,
+              initialDelayMs: 3000,
               link: "/products?category=accessories",
               bgPos: "bg-center"
             },
@@ -169,9 +190,15 @@ export default function Home() {
               }}
             >
               <Link href={cat.link} className="relative block w-full h-[clamp(18rem,48svh,32rem)] rounded-[2rem] md:rounded-[2.5rem] overflow-hidden group shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.3)] border border-outline-variant/30 bg-surface">
-                <div className={`absolute inset-0 bg-cover ${cat.bgPos} transition-transform duration-[1.5s] group-hover:scale-105`} style={{ backgroundImage: `url('${cat.img}')` }}></div>
-                <div className="scrim-bottom absolute inset-0"></div>
-                <div className="absolute inset-0 flex flex-col justify-end p-8 md:p-16">
+                <HeroCube
+                  images={cat.images}
+                  direction={cat.direction}
+                  intervalMs={cat.intervalMs}
+                  initialDelayMs={cat.initialDelayMs}
+                  bgPosition={cat.bgPos}
+                />
+                <div className="scrim-bottom absolute inset-0 z-10 pointer-events-none"></div>
+                <div className="absolute inset-0 z-20 flex flex-col justify-end p-8 md:p-16">
                   <span className="text-white/80 font-label-md tracking-widest uppercase mb-4 block transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">Shop Collection</span>
                   <h3 className="font-headline-xl text-white text-4xl md:text-7xl transform translate-y-0 group-hover:-translate-y-4 transition-transform duration-500">{cat.title}</h3>
                 </div>
